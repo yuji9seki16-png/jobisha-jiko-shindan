@@ -705,11 +705,18 @@ function selectAnswer(val) {
   autoAdvanceTimer = setTimeout(() => { nextQ(); }, 350);
 }
 
+// 今日の日付を 20261203 の形で返す（PDFのファイル名の末尾に使う）
+function hizuke8() {
+  const d = new Date();
+  return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+}
+
 // 印刷ボタン：本人用は上長のメモを外す。PDFの名前も分けて、取り違えないようにする
 function printFor(kind) {
   const baseTitle = document.title;
   document.body.classList.toggle("print-for-self", kind === "self");
-  document.title = baseTitle + (kind === "self" ? "_本人用" : "_上長控え");
+  // ファイル名＝名前_種類_用途_日付（例：山田_面談後記録_本人用_20261203）
+  document.title = baseTitle.replace(/_\d{8}$/, "") + (kind === "self" ? "_本人用" : "_上長控え") + "_" + hizuke8();
   // Safari などは印刷が終わる前に print() から戻るため、元に戻すのは afterprint で行う
   window.addEventListener("afterprint", function restore() {
     document.title = baseTitle;
@@ -799,8 +806,8 @@ function showResult() {
     ? `評価者所属：${userDept}　診断日：${new Date().toLocaleDateString("ja-JP")}`
     : `所属：${userDept}　診断日：${new Date().toLocaleDateString("ja-JP")}`;
   document.title = isManagerMode
-    ? `${targetName || userName}_上長評価`
-    : `${userName}_自己診断結果`;
+    ? `${targetName || userName}_上長評価後結果_${hizuke8()}`
+    : `${userName}_自己診断結果_${hizuke8()}`;
 
   // スコアサマリー（自己評価平均・差分平均は overlayManagerChart 側で追加する）
   const avgScore = Math.round(scores.reduce((a, b) => a + b) / 8 * 10) / 10;
@@ -1626,7 +1633,7 @@ function loadInterviewView() {
 
     document.getElementById("resultName").textContent = `${targetName} さんの面談記録`;
     document.getElementById("resultMeta").textContent = `面談日：${new Date().toLocaleDateString("ja-JP")}`;
-    document.title = `${targetName}_面談記録`;
+    document.title = `${targetName}_面談後記録_${hizuke8()}`;
 
     // レーダーチャートはまだ存在しない（クイズを経由していないため）ので、まず空の状態で作る
     if (radarChart) radarChart.destroy();
